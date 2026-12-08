@@ -1,21 +1,11 @@
 name: Release
 
-# ============================================================================
-# Automatic release pipeline.
-#
-#   push tag v*        -> build unsigned release APK, create a GitHub Release
-#                         and attach the APK + proguard mapping + SHA256SUMS.
-#   workflow_dispatch  -> same build, artifacts only (release dry-run), so the
-#                         pipeline can be tested without publishing anything.
-#
-# The APK is intentionally UNSIGNED (the repo carries no signing material by
-# design — see the guard job). Users sign it themselves before installing.
-# ============================================================================
-
 on:
   push:
     tags:
       - 'v*'
+    branches:
+      - main
   workflow_dispatch:
 
 concurrency:
@@ -39,7 +29,7 @@ jobs:
         run: bash .github/scripts/guard-no-signing-material.sh
 
   build:
-    name: Build release (unsigned)
+    name: Build release (unsigned) + debug (signed)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     needs: guard
@@ -63,11 +53,13 @@ jobs:
       - name: Assemble release
         run: ./gradlew :app:assembleRelease --stacktrace --no-daemon
 
+      - name: Assemble debug (installable, debug-signed)
+        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
+
       - name: Collect release metadata
         id: meta
         run: |
           set -e
-          # Version label: prefer the pushed tag, fall back to versionName+sha
           VERSION_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' build.gradle | head -1 || true)
           if [ -n "${VERSION_NAME}" ] && [ "x${VERSION_NAME}" != "x" ]; then
             echo "project versionName: ${VERSION_NAME}"
@@ -94,7 +86,12 @@ jobs:
             exit 1
           fi
           cp "$apk" "release-assets/YouLongSecurity_${VERSION_LABEL}_release-unsigned.apk"
-          # attach the proguard mapping when present (crash de-obfuscation)
+          dapk=$(find . -path '*/outputs/apk/debug/*' -name '*.apk' -type f | head -1)
+          if [ -z "$dapk" ]; then
+            echo "::error::no debug APK produced"
+            exit 1
+          fi
+          cp "$dapk" "release-assets/YouLongSecurity_${VERSION_LABEL}_debug.apk"
           mapping=$(find . -path '*/outputs/mapping/release/mapping.txt' -type f | head -1 || true)
           if [ -n "$mapping" ]; then
             cp "$mapping" "release-assets/YouLongSecurity_${VERSION_LABEL}_mapping.txt"
@@ -116,7 +113,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: build
-    if: startsWith(github.ref, 'refs/tags/')
     steps:
       - name: Download release assets
         uses: actions/download-artifact@v4
@@ -127,22 +123,18 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: ${{ github.ref_name }}
+          tag_name: ${{ needs.build.outputs.version_label }}
+          name: ${{ needs.build.outputs.version_label }}
           draft: false
-          prerelease: ${{ contains(github.ref_name, 'rc') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'alpha') }}
-          generate_release_notes: true
+          prerelease: false
+          generate_release_notes: false
           files: |
             release-assets/*
           body: |
             ## 自动构建产物
 
-            - 由 tag **${{ github.ref_name }}** 触发的自动构建
-            - 构建提交：`${{ github.sha }}`
+            - 触发提交：`${{ github.sha }}`
+            - `*_debug.apk` 已用 debug 密钥签名，可直接安装（仅用于本机构建测试，勿用于分发）
+            - `*_release-unsigned.apk` 未签名，需自行签名后才能安装
 
-            > ⚠️ 本 APK **未签名**（本仓库设计上不含任何签名材料）。
-            > 安装前请使用自己的密钥签名，例如：
-            > ```
-            > apksigner sign --ks your.jks --out app-signed.apk YouLongSecurity_${{ needs.build.outputs.version_label }}_release-unsigned.apk
-            > ```
             > 校验文件完整性请查看 `SHA256SUMS.txt`。
