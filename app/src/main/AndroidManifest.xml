@@ -5,7 +5,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    
+
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -13,40 +13,40 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    
+
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    
+
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-    
+
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    
+
     <uses-permission android:name="android.permission.WRITE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
-    
+
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
-    
+
     <uses-permission android:name="android.permission.GET_TASKS"
         tools:ignore="Deprecated" />
-    
+
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
-    
+
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
-    
+
     <uses-permission android:name="com.android.permission.GET_INSTALLED_APPS"
         tools:ignore="ProtectedPermissions" />
-    
+
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    
+
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
-    
+
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    
+
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
-    
+
     <permission
         android:name="com.youlong.hd.permission.API_V23"
         android:protectionLevel="signature" />
@@ -75,7 +75,7 @@
         </intent>
     </queries>
 
-    
+
     <application
         android:name=".YouLongApp"
         android:allowBackup="false"
@@ -98,12 +98,13 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|uiMode|keyboardHidden"
             android:hardwareAccelerated="true"
             android:screenOrientation="portrait">
-            
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        
+
         <service
             android:name=".ForegroundService"
             android:enabled="true"
@@ -142,7 +143,7 @@
                 android:value="帧率监测悬浮窗,显示实时屏幕刷新帧率" />
         </service>
 
-        
+
         <service
             android:name=".AdSkipService"
             android:enabled="true"
@@ -156,10 +157,9 @@
                 android:resource="@xml/accessibility_service_config" />
         </service>
 
-        
-        
 
-        
+
+
         <provider
             android:name="com.youlong.priv.YlBootProvider"
             android:authorities="com.youlong.hd.ylpriv"
@@ -167,25 +167,25 @@
             android:multiprocess="false"
             android:enabled="true" />
 
-        
+
         <meta-data
             android:name="roro.stellar.permissions"
             android:value="stellar" />
 
-        
+
         <activity
             android:name="com.youlong.hd.AppListActivity"
             android:exported="false"
             android:label="应用列表"
             android:configChanges="orientation|screenSize|keyboardHidden" />
 
-        
+
         <activity
             android:name="com.youlong.hd.PrivSettingsActivity"
             android:exported="false"
             android:label="特权服务设置"
             android:configChanges="orientation|screenSize|keyboardHidden" />
-        
+
         <activity
             android:name="com.youlong.hd.PrivAuthActivity"
             android:exported="true"
@@ -197,13 +197,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
-        
+
         <activity
             android:name="com.youlong.hd.PrivilegeActivity"
             android:exported="false"
             android:label="特权服务"
             android:configChanges="orientation|screenSize|keyboardHidden" />
-        
+
         <receiver
             android:name="com.youlong.hd.PrivSelfTestReceiver"
             android:exported="false">
@@ -226,7 +226,7 @@
                 android:resource="@xml/image_share_filepaths" />
         </provider>
 
-        
+
         <service
             android:name=".ProtectService"
             android:enabled="true"
@@ -237,15 +237,15 @@
                 android:value="防锁机守护前台服务,监控音量键和屏幕状态,检测可疑锁机行为" />
         </service>
 
-        
+
         <service
             android:name=".RescueWindowService"
             android:enabled="true"
             android:exported="false" />
 
-        
 
-        
+
+
         <receiver
             android:name=".BootReceiver"
             android:enabled="true"
@@ -255,13 +255,13 @@
             </intent-filter>
         </receiver>
 
-        
+
         <receiver
             android:name=".KeepAliveReceiver"
             android:enabled="true"
             android:exported="false" />
 
-        
+
         <activity
             android:name=".ShieldWarnActivity"
             android:exported="false"
@@ -269,27 +269,27 @@
             android:turnScreenOn="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
-        
+
         <activity
             android:name=".BlacklistActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Light.NoTitleBar" />
 
-        
+
         <activity
             android:name=".WhitelistActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Light.NoTitleBar" />
 
-        
 
-        
+
+
         <receiver
             android:name=".NotifyUninstallReceiver"
             android:enabled="true"
             android:exported="false" />
 
-        
+
         <activity
             android:name=".BatchCleanupActivity"
             android:exported="false"
