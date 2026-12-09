@@ -103,7 +103,14 @@ fi
 } >> "$GITHUB_ENV"
 echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
 
-# --- 6. sanity report --------------------------------------------------------
+# --- 6. ensure gradle wrapper is executable ----------------------------------
+# The sync/v91 branch's gradlew lost its executable bit in git, and the
+# workflow invokes it as ./gradlew — restore the bit here (this script runs
+# in the checked-out workspace before the assemble step).
+chmod +x gradlew 2>/dev/null || true
+log "gradlew exec bit ensured: $(ls -l gradlew 2>/dev/null || echo 'gradlew missing')"
+
+# --- 7. sanity report --------------------------------------------------------
 log "installed components:"
 "$SDKMGR" --list_installed 2>/dev/null | sed -n '/^Installed packages:/,$p' | head -30 || true
 log "platforms dir: $(ls "$ANDROID_HOME/platforms" | tr '\n' ' ')"
