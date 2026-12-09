@@ -146,35 +146,10 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|uiMode|keyboardHidden"
             android:hardwareAccelerated="true"
             android:screenOrientation="portrait">
-            <!-- ============================================================
-                 隐藏桌面图标：**只声明 MAIN，不声明 LAUNCHER**
-                 ============================================================
-                 这是本应用的原始设计，不是疏漏：
-                 安装后系统桌面不显示图标，应用通过其它组件 / 显式 Intent 拉起。
-                 （历史上一直如此，见 git 记录里那条
-                   「隐藏桌面图标：不声明 LAUNCHER category」注释。）
-
-                 ⚠️ 2026 年内核迁移期间这里出过两次反复，记录在此以免再踩：
-
-                 ① 内置 Stellar 管理器（:manager 库模块）的 MainActivity 自带
-                        <action MAIN/> + <category LAUNCHER/>
-                    这个 intent-filter 并入宿主后**顶掉了宿主的桌面身份**：
-                    桌面出现了一个图标，而且点它进的是 Stellar 管理器界面，
-                    不是本应用的 index 主页。
-                    已从 embedded/manager/src/main/AndroidManifest.xml 删除该
-                    intent-filter（见那里的修改声明）。
-
-                 ② 删除之后我曾一度在这里**补上** LAUNCHER，理由是「整个应用
-                    没有桌面入口了」—— 这是误判：原设计就是要没有入口。
-                    现已还原为只声明 MAIN。
-
-                 所以现在：桌面**不显示**任何本应用的图标。
-                 管理器界面仍可进入：应用内「内置特权服务」页 →
-                 「打开特权服务管理器」按钮 → MainActivity.openStellarManager()
-                 以显式 ComponentName 启动 roro.stellar.manager.MainActivity。
-                 ============================================================ -->
+            <!-- fork 修改：恢复 LAUNCHER 入口，让应用显示桌面图标（原设计刻意隐藏） -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
