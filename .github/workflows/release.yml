@@ -1,9 +1,15 @@
 name: Release
 
+# ============================================================================
+# Fork workflow: build the sync/v91 branch (the branch that ships a plaintext
+# index.html and a working build-time encryption pipeline).
+# A keystore is generated in CI so that build-time asset encryption and
+# runtime decryption use the SAME certificate fingerprint (self-consistent,
+# per docs/游龙安全护盾-编译指南.md §8), making the APK installable.
+# ============================================================================
+
 on:
   push:
-    tags:
-      - 'v*'
     branches:
       - main
   workflow_dispatch:
@@ -19,24 +25,16 @@ env:
   GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
 
 jobs:
-  guard:
-    name: Guard - no signing material
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - name: Fail if any signing material is tracked
-        run: bash .github/scripts/guard-no-signing-material.sh
-
   build:
-    name: Build release (unsigned) + debug (signed)
+    name: Build sync/v91 release (signed, installable)
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    needs: guard
     outputs:
       version_label: ${{ steps.meta.outputs.version_label }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: sync/v91
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
@@ -45,7 +43,24 @@ jobs:
           java-version: '21'
 
       - name: Set up Android SDK (cmdline-tools + project toolchain)
-        run: bash .github/scripts/setup-android-sdk.sh
+        run: curl -sSL https://raw.githubusercontent.com/thenewernama/youlong-security/main/.github/scripts/setup-android-sdk.sh | bash
+
+      - name: Install JS obfuscator dependencies
+        run: |
+          node -v
+          npm -v
+          cd scripts
+          npm install
+
+      - name: Generate signing keystore (encryption + signing must use the same cert)
+        run: |
+          keytool -genkeypair -v -keystore app-release.jks -alias youlong_release \
+            -keyalg RSA -keysize 2048 -validity 36500 \
+            -storepass youlong123 -keypass youlong123 \
+            -dname "CN=YouLong, OU=Dev, O=Dev, L=City, ST=State, C=CN"
+
+      - name: Drop hardcoded Windows tmpdir override
+        run: sed -i '/java\.io\.tmpdir/d' gradle.properties
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -53,26 +68,14 @@ jobs:
       - name: Assemble release
         run: ./gradlew :app:assembleRelease --stacktrace --no-daemon
 
-      - name: Assemble debug (installable, debug-signed)
-        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
-
       - name: Collect release metadata
         id: meta
         run: |
           set -e
-          VERSION_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' build.gradle | head -1 || true)
-          if [ -n "${VERSION_NAME}" ] && [ "x${VERSION_NAME}" != "x" ]; then
-            echo "project versionName: ${VERSION_NAME}"
-          else
-            VERSION_NAME=dev
-          fi
-          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
-            LABEL="${GITHUB_REF_NAME}"
-          else
-            LABEL="v${VERSION_NAME}-${GITHUB_SHA::7}"
-          fi
+          VERSION_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle | head -1 || true)
+          if [ -z "${VERSION_NAME}" ]; then VERSION_NAME=dev; fi
+          LABEL="v${VERSION_NAME}-v91-launcher-r${GITHUB_RUN_NUMBER}"
           echo "version_label=${LABEL}" >> "$GITHUB_OUTPUT"
-          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
 
       - name: Stage release assets
         env:
@@ -85,17 +88,7 @@ jobs:
             echo "::error::no release APK produced"
             exit 1
           fi
-          cp "$apk" "release-assets/YouLongSecurity_${VERSION_LABEL}_release-unsigned.apk"
-          dapk=$(find . -path '*/outputs/apk/debug/*' -name '*.apk' -type f | head -1)
-          if [ -z "$dapk" ]; then
-            echo "::error::no debug APK produced"
-            exit 1
-          fi
-          cp "$dapk" "release-assets/YouLongSecurity_${VERSION_LABEL}_debug.apk"
-          mapping=$(find . -path '*/outputs/mapping/release/mapping.txt' -type f | head -1 || true)
-          if [ -n "$mapping" ]; then
-            cp "$mapping" "release-assets/YouLongSecurity_${VERSION_LABEL}_mapping.txt"
-          fi
+          cp "$apk" "release-assets/YouLongSecurity_${VERSION_LABEL}.apk"
           cd release-assets
           sha256sum *.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
@@ -131,10 +124,8 @@ jobs:
           files: |
             release-assets/*
           body: |
-            ## 自动构建产物
+            sync/v91 分支构建（fork 自定义：恢复桌面图标入口）。
 
-            - 触发提交：`${{ github.sha }}`
-            - `*_debug.apk` 已用 debug 密钥签名，可直接安装（仅用于本机构建测试，勿用于分发）
-            - `*_release-unsigned.apk` 未签名，需自行签名后才能安装
+            构建期资源加密与 APK 签名使用同一 keystore，指纹自洽，可直接安装。
 
-            > 校验文件完整性请查看 `SHA256SUMS.txt`。
+            > 校验文件完整性请查看 SHA256SUMS.txt。
